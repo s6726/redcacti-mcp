@@ -1,4 +1,4 @@
-"""redCacti MCP server - read-only internal-linking tools over stdio.
+"""redCacti MCP server - read-only site health and internal-linking tools over stdio.
 
 A thin MCP wrapper around the redCacti public API. Authenticates with an
 ``X-API-Key`` and exposes read-only tools:

@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "redcacti-mcp"
 version = "0.1.0"
-description = "Read-only MCP server exposing redCacti internal-linking tools over stdio."
+description = "Read-only MCP server exposing redCacti site health and internal-linking tools over stdio."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["mcp", "model-context-protocol", "internal-linking", "seo", "redcacti"]
+keywords = ["mcp", "model-context-protocol", "site-health", "broken-links", "orphan-pages", "internal-linking", "seo", "redcacti"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",

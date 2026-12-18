@@ -12,10 +12,10 @@
 </p>
 
 A **read-only [MCP](https://modelcontextprotocol.io) server** that exposes
-[redCacti](https://redcacti.com)'s internal-linking engine as agent tools. Point any
-MCP client (OpenClaw, Claude Desktop, Cursor, …) at it and your writing agent can ask
-redCacti for internal-link placements, per-page diagnostics, and crawl diffs while
-drafting.
+[redCacti](https://redcacti.com)'s site health and internal-linking engine as agent
+tools. Point any MCP client (OpenClaw, Claude Desktop, Cursor, …) at it and your agent
+can audit broken links, orphan pages, and metadata gaps, diff crawls, and get
+internal-link placements for a draft, all without leaving the editor.
 
 - **Read-only.** No write or mutating tools.
 - **Bring your own API key.** Auth is a redCacti API key (`X-API-Key`), supplied via

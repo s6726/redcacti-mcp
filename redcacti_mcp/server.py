@@ -41,7 +41,8 @@ def build_server(config: Config, client: RedcactiClient | None = None) -> FastMC
     mcp = FastMCP(
         "redcacti",
         instructions=(
-            "Read-only access to redCacti's internal-linking engine. Use "
+            "Read-only access to redCacti's site health and internal-linking "
+            "engine. Use "
             "list_sites to discover sites, get_site to check a site's crawl "
             "state, and analyze_article to get placement-ready internal-link "
             "suggestions for a draft. Use get_page_metrics to diagnose a single "
