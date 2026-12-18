@@ -1,6 +1,6 @@
 """redCacti MCP server - stdio entrypoint.
 
-Registers seven read-only tools and runs over stdio. Start with:
+Registers eight read-only tools and runs over stdio. Start with:
 
     python -m redcacti_mcp.server
 
@@ -33,7 +33,7 @@ _READ_ONLY = ToolAnnotations(
 
 
 def build_server(config: Config, client: RedcactiClient | None = None) -> FastMCP:
-    """Construct the FastMCP server with all seven tools registered.
+    """Construct the FastMCP server with all eight tools registered.
 
     ``client`` is injectable for tests; production passes ``None`` and the
     server builds its own client from ``config``.
@@ -46,7 +46,8 @@ def build_server(config: Config, client: RedcactiClient | None = None) -> FastMC
             "state, and analyze_article to get placement-ready internal-link "
             "suggestions for a draft. Use get_page_metrics to diagnose a single "
             "page, compare_crawls to see what changed between two crawls, and "
-            "get_page_suggestions for a page's computed link suggestions. All "
+            "get_page_suggestions for a page's computed link suggestions, and "
+            "search_page to turn a URL or title into a page id. All "
             "tools are read-only."
         ),
     )
@@ -238,6 +239,29 @@ def build_server(config: Config, client: RedcactiClient | None = None) -> FastMC
             impact_level=impact_level,
             limit=limit,
         )
+
+    @mcp.tool(
+        name="search_page",
+        title="Find a page by URL or title",
+        annotations=_READ_ONLY,
+    )
+    def search_page(
+        site_id: str,
+        query: str,
+        limit: int = 5,
+    ) -> dict[str, Any]:
+        """Find a site's pages whose URL or title contains a query string.
+
+        Use this to turn a URL or title into the page_id that get_page_metrics
+        and get_page_suggestions need. Matches on a substring, so 'pricing' or
+        'https://example.com/pricing/' both work. Read-only.
+
+        Args:
+            site_id: The site UUID (from list_sites).
+            query: Substring to match against page URL or title (1-200 chars).
+            limit: Max matches to return (1-10, default 5).
+        """
+        return _run(tools.search_page, site_id=site_id, query=query, limit=limit)
 
     if owned_client:
         # Close the client when the server shuts down.

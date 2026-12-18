@@ -366,9 +366,9 @@ def test_get_page_suggestions_impact_filter():
             200,
             json=[
                 {"target_page_url": "https://example.com/a", "impact_level": "High",
-                 "existing_link": False},
+                 "existing_link": False, "source_page_url": "https://example.com/source"},
                 {"target_page_url": "https://example.com/b", "impact_level": "Low",
-                 "existing_link": False},
+                 "existing_link": False, "source_page_url": "https://example.com/source"},
             ],
         )
 
@@ -384,7 +384,8 @@ def test_get_page_suggestions_limit_applied():
         return httpx.Response(
             200,
             json=[
-                {"target_page_url": f"https://example.com/{i}", "existing_link": False}
+                {"target_page_url": f"https://example.com/{i}", "existing_link": False,
+                 "source_page_url": "https://example.com/source"}
                 for i in range(5)
             ],
         )
@@ -403,4 +404,92 @@ def test_get_page_suggestions_bad_limit_errors():
     with make_client(handler) as client:
         with pytest.raises(RedcactiError) as exc:
             tools.get_page_suggestions(client, page_id=PAGE_ID, limit=100)
+    assert "limit" in exc.value.message
+
+
+def test_get_page_suggestions_empty_still_reports_source_url():
+    """Regression: empty results must not null out source_page_url."""
+    def handler(request: httpx.Request):
+        if request.url.path == f"/suggestions/pages/{PAGE_ID}/suggestions":
+            return httpx.Response(200, json=[])
+        if request.url.path == f"/crawls/pages/{PAGE_ID}/metrics":
+            assert request.url.params.get("include_links") == "false"
+            return httpx.Response(200, json={"page_id": PAGE_ID,
+                                             "url": "https://example.com/source"})
+        raise AssertionError(f"unexpected path {request.url.path}")
+
+    with make_client(handler) as client:
+        out = tools.get_page_suggestions(client, page_id=PAGE_ID, min_score=0.99)
+
+    assert out["total"] == 0
+    assert out["items"] == []
+    assert out["source_page_url"] == "https://example.com/source"
+
+
+def test_get_page_suggestions_all_filtered_still_reports_source_url():
+    def handler(request: httpx.Request):
+        if request.url.path == f"/suggestions/pages/{PAGE_ID}/suggestions":
+            return httpx.Response(200, json=[
+                {"target_page_url": "https://example.com/a", "existing_link": True,
+                 "source_page_url": "https://example.com/source"},
+            ])
+        raise AssertionError("metrics lookup should not be needed when a row carries the url")
+
+    with make_client(handler) as client:
+        out = tools.get_page_suggestions(client, page_id=PAGE_ID)
+
+    assert out["total"] == 0
+    assert out["source_page_url"] == "https://example.com/source"
+
+
+def test_search_page_compacts_matches():
+    def handler(request: httpx.Request):
+        assert request.url.path == f"/crawls/site/{SITE_ID}/pages"
+        assert request.url.params.get("search") == "pricing"
+        assert request.url.params.get("page_size") == "5"
+        return httpx.Response(200, json={
+            "total": 1,
+            "items": [{
+                "id": PAGE_ID, "url": "https://example.com/pricing/",
+                "title": "Pricing", "word_count": 853, "status_code": 200,
+                "meta_description": "should not leak",
+            }],
+        })
+
+    with make_client(handler) as client:
+        out = tools.search_page(client, site_id=SITE_ID, query="pricing")
+
+    assert out["total"] == 1
+    assert out["matches"][0]["page_id"] == PAGE_ID
+    assert "meta_description" not in out["matches"][0]
+
+
+def test_search_page_no_match_adds_hint():
+    def handler(request):
+        return httpx.Response(200, json={"total": 0, "items": []})
+
+    with make_client(handler) as client:
+        out = tools.search_page(client, site_id=SITE_ID, query="zzz")
+
+    assert out["matches"] == []
+    assert "hint" in out
+
+
+def test_search_page_empty_query_errors():
+    def handler(request):  # pragma: no cover
+        raise AssertionError("no request expected")
+
+    with make_client(handler) as client:
+        with pytest.raises(RedcactiError) as exc:
+            tools.search_page(client, site_id=SITE_ID, query="   ")
+    assert "query" in exc.value.message
+
+
+def test_search_page_bad_limit_errors():
+    def handler(request):  # pragma: no cover
+        raise AssertionError("no request expected")
+
+    with make_client(handler) as client:
+        with pytest.raises(RedcactiError) as exc:
+            tools.search_page(client, site_id=SITE_ID, query="x", limit=50)
     assert "limit" in exc.value.message

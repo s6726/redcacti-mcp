@@ -1,7 +1,7 @@
 """Stdio smoke test: start the real MCP server process and list its tools.
 
 Drives the server exactly as an MCP client would - JSON-RPC over stdin/stdout -
-and asserts the seven read-only tools are advertised. Uses a dummy API key and a
+and asserts the eight read-only tools are advertised. Uses a dummy API key and a
 mock HTTP transport (via REDCACTI_BASE_URL pointing nowhere real); no network is
 touched because ``tools/list`` never calls the API.
 
@@ -24,6 +24,7 @@ EXPECTED_TOOLS = {
     "get_page_metrics",
     "compare_crawls",
     "get_page_suggestions",
+    "search_page",
 }
 
 

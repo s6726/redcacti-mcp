@@ -240,6 +240,13 @@ def get_page_suggestions(
         if len(items) < limit:
             items.append({k: row.get(k) for k in _PAGE_SUGGESTION_FIELDS})
 
+    # An empty (or fully-filtered) result set must still report the page's URL.
+    # The suggestions endpoint only carries it on rows, so fall back to the
+    # page's own metrics record, which always has ``url``.
+    if source_page_url is None:
+        metrics = client.get_page_metrics(page_id, include_links=False) or {}
+        source_page_url = metrics.get("url")
+
     return {
         "page_id": page_id,
         "source_page_url": source_page_url,
@@ -252,6 +259,49 @@ def get_page_suggestions(
     }
 
 
+def search_page(
+    client: RedcactiClient,
+    *,
+    site_id: str,
+    query: str,
+    limit: int = 5,
+) -> dict[str, Any]:
+    """Find a site's pages whose URL or title contains ``query``."""
+    site_id = _validate_uuid(site_id, "site_id")
+    if not query or not query.strip():
+        raise RedcactiError("query must be a non-empty string.")
+    query = query.strip()
+    if len(query) > 200:
+        raise RedcactiError("query must be 200 characters or fewer.")
+    if limit < 1 or limit > 10:
+        raise RedcactiError("limit must be between 1 and 10.")
+
+    result = client.search_pages(site_id, query, limit=limit) or {}
+    items = result.get("items") or []
+    matches = [
+        {
+            "page_id": p.get("id"),
+            "url": p.get("url"),
+            "title": p.get("title"),
+            "word_count": p.get("word_count"),
+            "status_code": p.get("status_code"),
+        }
+        for p in items
+    ]
+    out: dict[str, Any] = {
+        "site_id": site_id,
+        "query": query,
+        "total": result.get("total", len(matches)),
+        "matches": matches,
+    }
+    if not matches:
+        out["hint"] = (
+            "No page URL or title matched. Try a shorter substring, check the "
+            "site_id (list_sites), or confirm the site has been crawled."
+        )
+    return out
+
+
 __all__ = [
     "analyze_article",
     "list_sites",
@@ -260,4 +310,5 @@ __all__ = [
     "get_page_metrics",
     "compare_crawls",
     "get_page_suggestions",
+    "search_page",
 ]

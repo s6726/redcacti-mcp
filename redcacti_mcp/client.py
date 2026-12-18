@@ -165,6 +165,13 @@ class RedcactiClient:
             params={"min_score": min_score},
         )
 
+    def search_pages(self, site_id: str, query: str, limit: int = 5) -> Any:
+        return self._request(
+            "GET",
+            f"/crawls/site/{site_id}/pages",
+            params={"search": query, "page_size": limit, "page": 1},
+        )
+
     def analyze_article(self, site_id: str, payload: dict[str, Any]) -> Any:
         return self._request(
             "POST",

@@ -39,6 +39,7 @@ service and engine are separate and remain proprietary.
 | `get_page_metrics(page_id, include_links?)` | One page's full diagnostic bundle: link health, metadata coverage, image alt coverage, content flags, outgoing broken links. | `read:crawls` |
 | `compare_crawls(site_id, from_crawl_id?, to_crawl_id?)` | Diff a site's two latest completed crawls (or a named pair); precomputed regressions/improvements. | `read:crawls` |
 | `get_page_suggestions(page_id, min_score?, impact_level?, limit?)` | The internal-link suggestions redCacti computed for one page. | `read:suggestions` |
+| `search_page(site_id, query, limit?)` | Find a page id by matching a substring against page URL or title. | `read:crawls` |
 
 All tools are annotated `readOnlyHint: true`.
 
@@ -122,7 +123,7 @@ Prefer not to run a local process? redCacti also hosts the same read-only tools 
 https://api.redcacti.com/mcp
 ```
 
-This is the same seven tools as the local server, exposed over remote MCP transport.
+This is the same eight tools as the local server, exposed over remote MCP transport.
 It is **read-only and gated**: you need a redCacti account and an API key, exactly
 like the local server. No key is shared or bundled here.
 
